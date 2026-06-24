@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>For My Favorite Person 💖</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    /* Prevent document level scrolling or rubber-banding across all devices */
+    html, body {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #FFFDF9;
+      touch-action: none;
+    }
+
+    /* Immersive Comic Panel Zoom Transition Engine styling */
+    .comic-panel {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: scale(0.92) translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .comic-panel.active {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+    .comic-panel.exit {
+      opacity: 0;
+      transform: scale(1.08) translateY(-10px);
+      pointer-events: none;
+    }
+
+    /* Custom Forgiveness Input Styling */
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #F43F5E;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(244, 63, 94, 0.3);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.2);
+    }
+
+    /* Vivid Cartoon SVG Animation Matrix Keyframes */
+    @keyframes tearStream {
+      0% { stroke-dashoffset: 40; opacity: 0.3; }
+      50% { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0.3; }
+    }
+    .animate-tears {
+      stroke-dasharray: 20;
+      animation: tearStream 1.5s linear infinite;
+    }
+
+    @keyframes boySob {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(3px) scale(1.02); }
+    }
+    .animate-sob {
+      animation: boySob 0.6s ease-in-out infinite;
+    }
+
+    @keyframes boyBow {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(4deg) scale(1.03); }
+    }
+    .animate-bow {
+      transform-origin: bottom center;
+      animation: boyBow 2s ease-in-out infinite;
+    }
+
+    @keyframes blushPulse {
+      0%, 100% { opacity: 0.4; transform: scale(1); }
+      50% { opacity: 0.8; transform: scale(1.15); }
+    }
+    .animate-blush {
+      transform-origin: center;
+      animation: blushPulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes buttonWiggle {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-4px, 2px) rotate(-3deg); }
+      40% { transform: translate(4px, -2px) rotate(3deg); }
+      60% { transform: translate(-2px, -2px) rotate(-1deg); }
+      80% { transform: translate(2px, 2px) rotate(1deg); }
+    }
+    .animate-wiggle {
+      animation: buttonWiggle 0.4s ease-in-out;
+    }
+
+    .story-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 1rem;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+  </style>
+</head>
+<body class="text-slate-800 font-sans h-[100dvh] flex items-center justify-center relative select-none antialiased">
+
+  <canvas id="antigravity-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+  <div class="w-full max-w-md md:max-w-4xl h-[92dvh] md:h-[600px] bg-white/80 backdrop-blur-md border border-pink-100/70 md:rounded-[2.5rem] rounded-3xl shadow-2xl shadow-pink-100/10 z-10 flex flex-col md:flex-row overflow-hidden relative mx-4 transition-all duration-300">
+    
+    <div class="hidden md:flex w-1/3 bg-gradient-to-b from-rose-50/50 to-pink-50/30 border-r border-pink-100/40 p-8 flex-col items-center justify-center text-center space-y-6 relative">
+      <div class="w-36 h-36 bg-white rounded-full shadow-inner flex items-center justify-center border border-pink-100/40 relative overflow-hidden group">
+        <div id="sidebar-avatar-container" class="w-full h-full flex items-center justify-center">
+          <svg viewBox="0 0 100 100" class="w-24 h-24 animate-bow">
+            <circle cx="50" cy="50" r="40" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="3"/>
+            <circle cx="35" cy="45" r="4" fill="#475569"/>
+            <circle cx="65" cy="45" r="4" fill="#475569"/>
+            <path d="M40 68 Q50 60 60 68" stroke="#FDA4AF" stroke-width="3" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="space-y-1">
+        <h3 id="sidebar-hud-title" class="font-bold text-slate-700 tracking-tight text-sm uppercase tracking-widest">Thinking of You</h3>
+        <p id="sidebar-hud-caption" class="text-xs text-slate-400 italic px-2">Vizag ➔ Tamluk</p>
+      </div>
+    </div>
+
+    <div class="flex-1 relative overflow-hidden h-full" id="stage-stack-viewport">
+      
+      </div>
+
+  </div>
+
+  <script>
+    // Chapter Presentation Schema Structuring Matrix
+    const storyChapters = [
+      {
+        title: "The Distance & The Call",
+        text: "Long-distance relationships aren't easy. Every phone call is precious, and when my phone rang this morning, I couldn't wait to hear your voice all the way from Tamluk...",
+        placeholder: "Panel 1: Split-screen artwork display. Left side features sunny coastal Visakhapatnam shorelines, right side renders old-world artistic Tamluk rooftops. A glowing pink thread joins them.",
+        bg: "from-rose-50 to-orange-50"
+      },
+      {
+        title: "Caught in the Middle",
+        text: "But I got caught in an impossible spot. The guys were waiting, and if I backed out, they'd be deeply upset. I felt completely torn, reluctantly leaving when all I truly wanted was to stay on the line with you.",
+        placeholder: "Panel 2: Animated chibi boy character looking highly stressed and caught in a dilemma, tightly clutching a phone with a sad face while outlines of friends wave from a car.",
+        bg: "from-orange-50 to-amber-50"
+      },
+      {
+        title: "Physically There, Mentally with You",
+        text: "I went, but I wasn't really 'there.' While my friends were talking, my mind was 800 kilometers away, wondering what you were doing and wishing I had handled things differently.",
+        placeholder: "Panel 3: Cafe table layout. Chibi boy sits completely zoned out from his surrounding friends, staring down longingly into a glowing mobile viewport casting a floating heart symbol up.",
+        bg: "from-amber-50 to-pink-50"
+      },
+      {
+        title: "The Heavy Silence",
+        text: "I came back home to find you upset, and it completely broke my heart. I hate that in trying not to disappoint them, I ended up failing to make the most important person in my life happy.",
+        placeholder: "Panel 4: Chibi girl sitting silently at her desk in Tamluk looking sad and distant, staring down at a quiet phone layout in a bedroom dimly lit with gold fairy string lights.",
+        bg: "from-pink-50 to-purple-50"
+      }
+    ];
+
+    // Master App Stage Index Controller States
+    let currentChapterIndex = 0;
+    let hasTriggeredMeters = false;
+    let desktopNoPosition = { x: 0, y: 0 };
+
+    // Common Animated SVG Inline Code Generation Strings
+    const svgCryingBoy = `
+      <svg class="w-24 h-24 animate-sob" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="40" fill="#FFE4E6" stroke="#FB7185" stroke-width="3"/>
+        <circle cx="35" cy="46" r="4" fill="#334155"/>
+        <circle cx="65" cy="46" r="4" fill="#334155"/>
+        <path d="M35 50 Q35 72 33 78 M65 50 Q65 72 67 78" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round" fill="none" class="animate-tears"/>
+        <path d="M42 68 Q50 60 58 68" stroke="#FB7185" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+    `;
+
+    const svgHappyBoy = `
+      <svg class="w-24 h-24 animate-bow" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="40" fill="#ECFDF5" stroke="#34D399" stroke-width="3"/>
+        <path d="M28 46 Q34 40 40 46 M60 46 Q66 40 72 46" stroke="#065F46" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <circle cx="26" cy="56" r="5" fill="#F472B6" class="animate-blush"/>
+        <circle cx="74" cy="56" r="5" fill="#F472B6" class="animate-blush"/>
+        <path d="M42 62 Q50 72 58 62 Z" fill="#065F46"/>
+      </svg>
+    `;
+
+    const svgPleadingBoy = `
+      <svg class="w-16 h-16 animate-sob" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="40" fill="#FFF5F5" stroke="#F87171" stroke-width="3"/>
+        <ellipse cx="35" cy="45" rx="4" ry="5" fill="#334155"/>
+        <ellipse cx="65" cy="45" rx="4" ry="5" fill="#334155"/>
+        <path d="M44 66 Q50 58 56 66" stroke="#F87171" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      </svg>
+    `;
+
+    // Initialize Structural Elements Dynamic Render
+    const viewport = document.getElementById('stage-stack-viewport');
+
+    const storyImages = [
+      'public/scene1.png',
+      'public/scene2.png',
+      'public/scene3.png',
+      'public/scene4.png'
+    ];
+
+    // 1. Construct Comic Panel Layers
+    storyChapters.forEach((chapter, i) => {
+      const el = document.createElement('div');
+      el.id = `panel-${i}`;
+      el.className = `comic-panel p-6 md:p-10 flex flex-col justify-between ${i === 0 ? 'active' : ''}`;
+      el.innerHTML = `
+        <div class="space-y-4 flex-1 flex flex-col justify-center">
+          <div class="flex justify-between items-center text-[10px] md:text-xs font-bold uppercase tracking-widest text-slate-400">
+            <span>Our Journey Storybook 📖</span>
+            <span>Panel ${i + 1} / 4</span>
+          </div>
+          <div class="w-full flex-1 md:h-64 bg-gradient-to-tr ${chapter.bg} rounded-2xl flex flex-col items-center justify-center p-4 text-center border border-slate-100/50 shadow-inner relative overflow-hidden">
+            <div id="img-slot-${i}" class="w-full h-full flex flex-col items-center justify-center">
+              <span class="text-pink-400 text-3xl mb-2 animate-bounce">✨</span>
+              <p class="text-xs text-slate-500 font-medium italic max-w-sm leading-relaxed px-4">${chapter.placeholder}</p>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <h2 class="text-base md:text-xl font-extrabold text-slate-800 tracking-tight flex items-center gap-1.5">
+              <span class="text-pink-500">✦</span> ${chapter.title}
+            </h2>
+            <p class="text-xs md:text-sm text-slate-600 leading-relaxed font-normal">${chapter.text}</p>
+          </div>
+        </div>
+        <div class="pt-4">
+          <button onclick="advanceChapter()" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-pink-500/10 flex items-center justify-center gap-2 text-xs md:text-sm active:scale-98 transition-all">
+            Next Sequence ➡️
+          </button>
+        </div>
+      `;
+      viewport.appendChild(el);
+
+      const imageSrc = storyImages[i];
+      document.getElementById(`img-slot-${i}`).innerHTML = `
+        <img src="${imageSrc}" alt="Story scene ${i + 1}" class="story-image" />
+      `;
+    });
+
+    // 2. Append Slider Layer (Panel Index 4)
+    const sliderEl = document.createElement('div');
+    sliderEl.id = `panel-4`;
+    sliderEl.className = 'comic-panel p-6 md:p-10 flex flex-col justify-center items-center';
+    sliderEl.innerHTML = `
+      <div class="w-full max-w-sm space-y-6 flex flex-col justify-center items-center flex-1">
+        <div class="text-center space-y-2">
+          <div id="slider-face-hud" class="w-20 h-20 mx-auto flex items-center justify-center bg-rose-50 border border-rose-100 rounded-full mb-2">
+            ${svgPleadingBoy}
+          </div>
+          <h2 class="text-lg md:text-2xl font-black text-slate-800 tracking-tight">The Forgiveness Meter</h2>
+          <p class="text-xs text-slate-500 leading-relaxed px-2">
+            Distance makes things fragile, and I hate knowing I caused this heavy silence. Please adjust the slider block...
+          </p>
+        </div>
+        <div class="w-full bg-slate-50 p-5 rounded-2xl border border-slate-100 shadow-inner space-y-4">
+          <div class="flex justify-between font-bold text-[10px] tracking-wider uppercase text-slate-400 px-1">
+            <span>Still Mad 😤</span>
+            <span id="slider-percentage" class="text-pink-500 text-xs font-black">0%</span>
+            <span>Forgiven 🥰</span>
+          </div>
+          <input id="forgiveness-slider" type="range" min="0" max="100" value="0" class="w-full h-2 bg-pink-100 rounded-lg appearance-none cursor-pointer accent-pink-500 outline-none" />
+          <p id="slider-caption" class="text-[11px] text-slate-400 text-center italic font-semibold min-h-[16px]">I'm so incredibly sorry... 🥺</p>
+        </div>
+      </div>
+    `;
+    viewport.appendChild(sliderEl);
+
+    // 3. Append Final Decision Flow Layer (Panel Index 5)
+    // CRITICAL: Increased layout dimensions to w-56 h-56 and md:w-64 md:h-64 for enhanced presentation scaling
+    const successEl = document.createElement('div');
+    successEl.id = `panel-5`;
+    successEl.className = 'comic-panel p-6 md:p-10 flex flex-col justify-between items-center';
+    successEl.innerHTML = `
+      <div class="w-full flex-1 flex flex-col justify-center items-center space-y-4 md:space-y-6">
+        <div class="text-center space-y-1">
+          <span class="text-3xl inline-block">✨</span>
+          <h2 class="text-lg md:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-rose-600">Forgiveness Matrix Unlocked!</h2>
+          <p class="text-[9px] font-bold uppercase tracking-widest text-slate-400">Visakhapatnam 📍 ─── 📍 Tamluk</p>
+        </div>
+        <div class="w-56 h-56 md:w-64 md:h-64 bg-slate-100 border-4 border-white shadow-xl rounded-2xl overflow-hidden relative rotate-[-2deg] hover:rotate-0 transition-transform duration-300" id="polaroid-box">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent z-10"></div>
+          <div class="absolute bottom-2 left-2 text-white font-serif text-xs italic font-bold z-20">You & Me</div>
+          <div class="w-full h-full bg-gradient-to-br from-pink-100 to-purple-100 flex items-center justify-center p-4 text-center">
+            <p class="text-[9px] text-purple-900 font-medium italic">Loading our picture...</p>
+          </div>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed text-center max-w-sm">
+          Since I cannot step across the distance to take you on a date tonight, let's establish an alternate rendezvous. Will you accept a completely uninterrupted virtual movie and series night together? 🍿🎬
+        </p>
+      </div>
+      <div class="w-full max-w-sm h-14 relative mt-4" id="interactive-button-container">
+        <button id="action-yes-btn" class="absolute left-0 top-0 w-[48%] h-full bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold rounded-xl text-xs tracking-wide active:scale-95 shadow-lg shadow-rose-500/10 transition-all flex items-center justify-center">
+          Yes, I'd Love To! 🎬
+        </button>
+        <button id="action-no-btn" class="absolute h-full w-[48%] bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold rounded-xl text-xs tracking-wide transition-all duration-300 flex items-center justify-center" style="left: 52%; top: 0px;">
+          No 😢
+        </button>
+      </div>
+    `;
+    viewport.appendChild(successEl);
+
+    document.getElementById('polaroid-box').innerHTML = `
+      <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent z-10"></div>
+      <div class="absolute bottom-2 left-2 text-white font-serif text-xs italic font-bold z-20">You & Me</div>
+      <img src="public/us.jpg" alt="Us together" class="w-full h-full object-cover" />
+    `;
+
+    // -------------------------------------------------------------
+    // ANIMATED CHAPTER LAYER NAVIGATION CONTROLLER
+    // -------------------------------------------------------------
+    function updateHUDCharacter(svgString, hTitle, hCaption) {
+      const desktopHUD = document.getElementById('sidebar-avatar-container');
+      const hudTitle = document.getElementById('sidebar-hud-title');
+      const hudCaption = document.getElementById('sidebar-hud-caption');
+      if(desktopHUD) desktopHUD.innerHTML = svgString;
+      if(hudTitle) hudTitle.textContent = hTitle;
+      if(hudCaption) hudCaption.textContent = hCaption;
+    }
+
+    function advanceChapter() {
+      const activePanel = document.getElementById(`panel-${currentChapterIndex}`);
+      activePanel.classList.remove('active');
+      activePanel.classList.add('exit');
+
+      currentChapterIndex++;
+      
+      const nextPanel = document.getElementById(`panel-${currentChapterIndex}`);
+      nextPanel.classList.remove('exit');
+      nextPanel.classList.add('active');
+
+      // Sync character HUD variations based on narrative context milestones
+      if (currentChapterIndex === 1) updateHUDCharacter(svgPleadingBoy, "Feeling Torn", "I hate leaving... 🥺");
+      if (currentChapterIndex === 2) updateHUDCharacter(svgCryingBoy, "Distracted Mind", "Thinking of you... 💔");
+      if (currentChapterIndex === 3) updateHUDCharacter(svgCryingBoy, "Heavy Heart", "I'm so sorry... 😭");
+      if (currentChapterIndex === 4) initializeSliderLogic();
+    }
+
+    // -------------------------------------------------------------
+    // SLIDER MATRIX CONTROL SYSTEM
+    // -------------------------------------------------------------
+    const apologeticCaptions = [
+      "I'm so incredibly sorry... 🥺",
+      "Please give me another chance to make it up to you? 🙏",
+      "It hurts knowing I made you feel second-best... 💔",
+      "I promise to always listen better next time. Let's fix this?",
+      "Can we please lock in our virtual movie date? 🍿"
+    ];
+
+    function initializeSliderLogic() {
+      const inputSlider = document.getElementById('forgiveness-slider');
+      const percentLabel = document.getElementById('slider-percentage');
+      const captionLabel = document.getElementById('slider-caption');
+      const sliderFace = document.getElementById('slider-face-hud');
+
+      inputSlider.addEventListener('input', (e) => {
+        const value = Number(e.target.value);
+        percentLabel.textContent = `${value}%`;
+
+        if (value < 70) {
+          const captionIdx = Math.floor(value / 14) % apologeticCaptions.length;
+          captionLabel.textContent = apologeticCaptions[captionIdx];
+          sliderFace.style.transform = `scale(${1 - (value / 250)}) rotate(${value * 0.1}deg)`;
+        } else {
+          captionLabel.textContent = "Processing reconciliation matrices... ✨";
+          updateHUDCharacter(svgHappyBoy, "Hopeful", "Forgiven? ✨🥰");
+        }
+
+        if (value >= 70 && !hasTriggeredMeters) {
+          hasTriggeredMeters = true;
+          inputSlider.disabled = true;
+
+          const endTimestamp = Date.now() + (2.2 * 1000);
+          (function frameStream() {
+            confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#F472B6', '#F43F5E'] });
+            confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#F472B6', '#F43F5E'] });
+            if (Date.now() < endTimestamp) {
+              requestAnimationFrame(frameStream);
+            } else {
+              const currentPanel = document.getElementById('panel-4');
+              currentPanel.classList.remove('active');
+              currentPanel.classList.add('exit');
+
+              currentChapterIndex = 5;
+              const targetPanel = document.getElementById('panel-5');
+              targetPanel.classList.add('active');
+              initializeDecisionFlow();
+            }
+          }());
+        }
+      });
+    }
+
+    // -------------------------------------------------------------
+    // ULTRA-EFFICIENT NO BUTTON DODGING ENGINE (Laptop & Mobile)
+    // -------------------------------------------------------------
+    function initializeDecisionFlow() {
+      const yesBtn = document.getElementById('action-yes-btn');
+      const noBtn = document.getElementById('action-no-btn');
+      const container = document.getElementById('interactive-button-container');
+
+      // Initialize default bounding rect metrics variables
+      let containerRect = container.getBoundingClientRect();
+      window.addEventListener('resize', () => { containerRect = container.getBoundingClientRect(); });
+
+      // Predefined evasive positional configurations array mapping lanes cleanly
+      const evasivePositions = [
+        { left: '52%', top: '-60px' },
+        { left: '0%', top: '-60px' },
+        { left: '26%', top: '-120px' },
+        { left: '52%', top: '60px' },
+        { left: '0%', top: '60px' },
+        { left: '52%', top: '0px' }
+      ];
+      let dodgeIndex = 0;
+
+      function executeEvasiveDodge() {
+        // Apply wiggle animation to button layout element structures
+        noBtn.classList.remove('animate-wiggle');
+        void noBtn.offsetWidth; // Force DOM flow layout recalculation matrix updates
+        noBtn.classList.add('animate-wiggle');
+
+        // Cycle through safe evasive coordination targets inside container bounds
+        const targetPos = evasivePositions[dodgeIndex % evasivePositions.length];
+        noBtn.style.left = targetPos.left;
+        noBtn.style.top = targetPos.top;
+
+        // Flash HUD characters to Crying configuration variants instantly
+        updateHUDCharacter(svgCryingBoy, "Please Stay! 😭", "Don't click No...");
+        dodgeIndex++;
+      }
+
+      // 1. Laptop Mouse Proximity Vector Detection Proximity Dodging Engine
+      document.addEventListener('mousemove', (e) => {
+        if (currentChapterIndex !== 5) return;
+        
+        // Compute active absolute center coordinates matching standard metrics rules
+        const btnRect = noBtn.getBoundingClientRect();
+        const btnCenterX = btnRect.left + (btnRect.width / 2);
+        const btnCenterY = btnRect.top + (btnRect.height / 2);
+
+        const deltaX = e.clientX - btnCenterX;
+        const deltaY = e.clientY - btnCenterY;
+        const currentProximityDistance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+
+        // Dodge criteria threshold parameters target vector boundary limits
+        if (currentProximityDistance < 75) {
+          executeEvasiveDodge();
+        }
+      });
+
+      // 2. Mobile Touch Inception Intercept Interceptors Layer Hooks
+      noBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        executeEvasiveDodge();
+      }, { passive: false });
+
+      noBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        executeEvasiveDodge();
+      });
+
+      // 3. Successful Selection Completion Matrix Hooks Execution Paths
+      yesBtn.addEventListener('click', () => {
+        updateHUDCharacter(svgHappyBoy, "Locked In! ❤️", "Can't wait!");
+        
+        // Render unified high precision final modal layout overlay display blocks
+        const modalOverlay = document.createElement('div');
+        modalOverlay.className = 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-6';
+        modalOverlay.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center space-y-5 shadow-2xl animate-fadeIn">
+            <div class="w-24 h-24 mx-auto bg-emerald-50 rounded-full flex items-center justify-center">
+              ${svgHappyBoy}
+            </div>
+            <div class="space-y-1.5">
+              <h3 class="text-xl font-black text-slate-800">Thank You! 🥰</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Virtual date night confirmed! I promise it will be completely perfect. Zero distractions, just you and me synced together. I love you! ❤️
+              </p>
+            </div>
+            <button id="final-lock-btn" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl transition-all active:scale-95 text-xs uppercase tracking-wider">
+              Lock It In! 🔒
+            </button>
+          </div>
+        `;
+        document.body.appendChild(modalOverlay);
+        confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+
+        document.getElementById('final-lock-btn').addEventListener('click', () => {
+          window.open(`https://wa.me/?text=${encodeURIComponent("I accepted the virtual movie night choice! 🍿🎬 Sync the screens!")}`, '_blank');
+        });
+      });
+    }
+
+    // -------------------------------------------------------------
+    // ANTI-GRAVITY BACKGROUND ENGINE
+    // -------------------------------------------------------------
+    const canvas = document.getElementById('antigravity-canvas');
+    const ctx = canvas.getContext('2d');
+    let dynamicParticles = [];
+    let touchPoint = { x: -1000, y: -1000, active: false };
+
+    function syncCanvasBoundaries() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', syncCanvasBoundaries);
+    syncCanvasBoundaries();
+
+    class AntiGravitySymbol {
+      constructor() {
+        this.resetPosition();
+        this.y = Math.random() * canvas.height;
+      }
+      resetPosition() {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height + 30;
+        this.dimensionScale = Math.random() * 12 + 8;
+        this.naturalAscentVelocityY = -(Math.random() * 0.5 + 0.3);
+        this.vectorVelocityX = 0;
+        this.vectorVelocityY = 0;
+        this.symbolType = Math.random() > 0.5 ? '❤️' : (Math.random() > 0.5 ? '✨' : '🌸');
+        this.alphaOpacity = Math.random() * 0.35 + 0.15;
+      }
+      updatePhysicsState() {
+        this.y += this.naturalAscentVelocityY;
+
+        if (touchPoint.active) {
+          const diffX = this.x - touchPoint.x;
+          const diffY = this.y - touchPoint.y;
+          const separationDistance = Math.sqrt(diffX * diffX + diffY * diffY);
+          const forceRadiusSphere = 100;
+
+          if (separationDistance < forceRadiusSphere) {
+            const pushMagnitude = (forceRadiusSphere - separationDistance) / forceRadiusSphere;
+            const headingAngle = Math.atan2(diffY, diffX);
+            this.vectorVelocityX += Math.cos(headingAngle) * pushMagnitude * 2;
+            this.vectorVelocityY += Math.sin(headingAngle) * pushMagnitude * 2;
+          }
+        }
+
+        this.x += this.vectorVelocityX;
+        this.y += this.vectorVelocityY;
+        this.vectorVelocityX *= 0.85;
+        this.vectorVelocityY *= 0.85;
+
+        if (this.y < -30 || this.x < -30 || this.x > canvas.width + 30) {
+          this.resetPosition();
+        }
+      }
+      renderCanvasElement() {
+        ctx.save();
+        ctx.globalAlpha = this.alphaOpacity;
+        ctx.font = `${this.dimensionScale}px Arial`;
+        ctx.fillText(this.symbolType, this.x, this.y);
+        ctx.restore();
+      }
+    }
+
+    const particlesPoolCount = window.innerWidth < 768 ? 18 : 40;
+    for (let pIdx = 0; pIdx < particlesPoolCount; pIdx++) {
+      dynamicParticles.push(new AntiGravitySymbol());
+    }
+
+    function backgroundPhysicsLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      dynamicParticles.forEach(symbol => {
+        symbol.updatePhysicsState();
+        symbol.renderCanvasElement();
+      });
+      requestAnimationFrame(backgroundPhysicsLoop);
+    }
+    requestAnimationFrame(backgroundPhysicsLoop);
+
+    // Uniform Interface coordinate pointer capturing handlers
+    const capturePointerCoords = (x, y) => { touchPoint.x = x; touchPoint.y = y; touchPoint.active = true; };
+    window.addEventListener('mousemove', (e) => capturePointerCoords(e.clientX, e.clientY));
+    window.addEventListener('touchmove', (e) => { if(e.touches.length > 0) capturePointerCoords(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    window.addEventListener('touchend', () => { touchPoint.active = false; });
+  </script>
+</body>
+</html>
